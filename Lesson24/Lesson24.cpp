@@ -1,146 +1,116 @@
 #include <iostream>
-#include <cassert>
+#include "models.h"
 
 using namespace std;
 
-class Airplane {
-    int _id;
-    char* _model = nullptr;
-    char* _color = nullptr;
-    double _engine;
-    int _capacity;
+void myString::assignText(const char* str) {
+    if (!str) return;
 
-public:
-    static int staticId;
-    static int MAXCOUNT;
+    _length = strlen(str);
 
-    Airplane() : _id(++staticId), _engine(0), _capacity(0) {
-        _model = nullptr;
-        _color = nullptr;
+    if (_length >= _capacity) {
+        _capacity = _length + 1;
     }
 
-    Airplane(const char* model, const char* color, double engine, int capacity)
-        : _id(++staticId), _engine(engine), _capacity(capacity)
-    {
-        assert(model != nullptr && "Model null ola bilməz!");
-        assert(capacity > 0 && "Tutumu 0-dan böyük olmalıdır!");
+    delete[] _text;
+    _text = new char[_capacity];
 
-        this->_model = new char[strlen(model) + 1];
-        strcpy_s(this->_model, strlen(model) + 1, model);
+    strcpy_s(_text, _capacity, str);
+}
 
-        this->_color = new char[strlen(color) + 1];
-        strcpy_s(this->_color, strlen(color) + 1, color);
+size_t myString::length() const {
+    return _length;
+}
+
+size_t myString::getCapacity() const {
+    return _capacity;
+}
+
+const char* myString::c_str() const {
+    return _text;
+}
+
+myString::myString() {
+    _text = new char[_capacity];
+    _text[0] = '\0';
+    _length = 0;
+}
+
+myString::myString(const char* str) {
+    assignText(str);
+}
+
+myString::myString(const myString& other) {
+    _capacity = other._capacity;
+    assignText(other._text);
+}
+
+myString::~myString() {
+    delete[] _text;
+}
+
+myString& myString::operator=(const myString& other) {
+    if (this != &other) {
+        _capacity = other._capacity;
+        assignText(other._text);
+    }
+    return *this;
+}
+
+char& myString::getChar(size_t idx) {
+    assert(idx < _length && "Index out of range!");
+    return _text[idx];
+}
+
+void myString::reset() {
+    _length = 0;
+    if (_text) _text[0] = '\0';
+}
+
+void myString::expand(size_t cap) {
+    if (cap <= _capacity) return;
+
+    char* newArr = new char[cap];
+
+    if (_text) {
+        strcpy_s(newArr, cap, _text);
+        delete[] _text;
     }
 
-    int getId() const { return _id; }
-    int getCapacity() const { return _capacity; }
-    const char* getColor() const { return _color; }
+    _text = newArr;
+    _capacity = cap;
+}
 
-    static int getMaxCount() {
-        return MAXCOUNT;
+myString& myString::add(const char* str) {
+    if (!str) return *this;
+
+    size_t len = strlen(str);
+    size_t total = _length + len;
+
+    if (total >= _capacity) {
+        expand(total + 1);
     }
 
-    void print() {
-        cout << "ID: " << _id << " | Model: " << (_model ? _model : "N/A")
-            << " | Engine: " << _engine << " | Capacity: " << _capacity << endl;
+    for (size_t i = 0; i < len; i++) {
+        _text[_length + i] = str[i];
     }
 
-    ~Airplane() {
-        delete[] _model;
-        delete[] _color;
-    }
-};
+    _length = total;
+    _text[_length] = '\0';
 
-int Airplane::staticId = 0;
-int Airplane::MAXCOUNT = 50;
+    return *this;
+}
 
-class Garage {
-private:
-    Airplane** airplanes = nullptr;
-    size_t _count = 0;
-    char* _name = nullptr;
-    char* _address = nullptr;
+int main() {
+    myString text("Who");
+    text.add(" care");
 
-public:
-    explicit Garage(const char* name, const char* address) {
-        assert(name != nullptr && "Qaraj adi bos ola bilmez");
+    cout << "Yazi: " << text.c_str() << endl;
+    cout << "Uzunluq: " << text.length()
+        << " | Capacity: " << text.getCapacity() << endl;
 
-        _name = new char[strlen(name) + 1];
-        strcpy_s(_name, strlen(name) + 1, name);
-
-        _address = new char[strlen(address) + 1];
-        strcpy_s(_address, strlen(address) + 1, address);
-    }
-
-    void addAirplane(Airplane* airplane) {
-        assert(airplane != nullptr);
-
-        Airplane** newAirplanes = new Airplane * [_count + 1];
-        for (size_t i = 0; i < _count; i++) {
-            newAirplanes[i] = airplanes[i];
-        }
-        newAirplanes[_count] = airplane;
-
-        delete[] airplanes; 
-        airplanes = newAirplanes;
-        _count++;
-    }
-
-    Airplane* getAirplaneById(int id) {
-        for (size_t i = 0; i < _count; i++) {
-            if (airplanes[i]->getId() == id) return airplanes[i];
-        }
-        return nullptr;
-    }
-
-    Airplane** getAirplanesCapacityGreaterThan(int capacity) {
-        assert(capacity >= 0);
-
-        return airplanes;
-    }
-
-    void print() {
-        cout << "--- Garage: " << _name << " (" << _address << ") ---" << endl;
-        for (size_t i = 0; i < _count; i++) {
-            airplanes[i]->print();
-        }
-    }
-
-    ~Garage() {
-        delete[] _name;
-        delete[] _address;
-
-        for (size_t i = 0; i < _count; i++) {
-            delete airplanes[i];
-        }
-        delete[] airplanes;
-    }
-};
-
-int main() 
-{
-    Garage* myGarage = new Garage("Skyport", "Baku, AZ");
-
-    myGarage->addAirplane(new Airplane("Boeing 747", "White", 4.5, 416));
-    myGarage->addAirplane(new Airplane("Airbus A320", "Blue", 3.2, 150));
-
-    myGarage->print();
-
-    cout << endl;
-    cout << "Searching for ID 2..." << endl;
-    int searchId = 2; 
-    Airplane* found = myGarage->getAirplaneById(searchId);
-
-    if (found != nullptr) 
-    {
-        found->print();
-    }
-    else 
-    {
-        cout << "Xeta: ID " << searchId << " olan teyyare tapilmadi!" << endl;
-    }
-
-    delete myGarage;
+    text.getChar(0) = 'w';
+    cout << "Sonra: " << text.c_str() << endl;
 
     return 0;
 }
